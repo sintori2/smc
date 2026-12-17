@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SMC</title>
+<meta name="theme-color" content="#28332B">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SMC">
+<style>
+  html,body{margin:0;height:100%;background:#28332B;color:#F7F1E5;font-family:-apple-system,"Pretendard","Apple SD Gothic Neo",sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center}
+  img{width:96px;height:96px;border-radius:22px}
+  h1{margin:0;font-size:20px;letter-spacing:.5px}
+  p{margin:0;color:#B8B99A;font-size:15px;line-height:1.6}
+  button{background:#879477;color:#28332B;border:0;border-radius:12px;padding:12px 22px;font-size:16px;font-weight:700}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon-192.png" alt="">
+  <h1>Sunday Morning Coffee</h1>
+  <p id="msg">PC에 연결하는 중…</p>
+  <button id="retry" class="hide" onclick="go()">다시 연결</button>
+</main>
+<script>
+const REPO='sintori2/smc';
+const msg=document.getElementById('msg'), retry=document.getElementById('retry');
+// 첫 설치 때 받은 열쇠(#k=...)를 폰에만 저장. 주소창·저장소에는 남기지 않음.
+const m=location.hash.match(/k=([0-9a-f]+)/);
+if(m){localStorage.setItem('smcKey',m[1]);history.replaceState(null,'',location.pathname);}
+const key=localStorage.getItem('smcKey');
+
+async function where(){
+  const t=Date.now();
+  try{
+    const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/where.json?ref=main&t='+t,{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store'});
+    if(r.ok) return await r.json();
+  }catch(e){}
+  const r=await fetch('where.json?t='+t,{cache:'no-store'});
+  return await r.json();
+}
+async function go(){
+  retry.classList.add('hide');
+  if(!key){msg.textContent='처음 한 번은 PC에서 받은 설치 링크로 열어 주세요.';return;}
+  msg.textContent='PC에 연결하는 중…';
+  try{
+    const w=await where();
+    if(!w.url) throw 0;
+    location.replace(w.url.replace(/\/$/,'')+'/?k='+key);
+  }catch(e){
+    msg.textContent='PC가 꺼져 있거나 연결 주소를 바꾸는 중이에요. 잠시 뒤 다시 눌러 주세요.';
+    retry.classList.remove('hide');
+  }
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+go();
+</script>
+</body>
+</html>
